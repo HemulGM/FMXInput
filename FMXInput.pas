@@ -127,7 +127,7 @@ type
     property Capturing: Boolean read FCapturing;
   end;
 
-// Native factory is desktop-only. No FMX/VCL/RetroMul dependencies.
+// Native factory. No FMX/VCL/RetroMul dependencies.
 function CreateFMXInputBackend(ListMode: TInputDeviceListMode = TInputDeviceListMode.Gaming): TInputBackend;
 
 const
@@ -169,7 +169,9 @@ implementation
 
 uses
   System.Math,
-  {$IF Defined(MSWINDOWS)}
+  {$IF Defined(ANDROID)}
+  FMXInput.Android,
+  {$ELSEIF Defined(MSWINDOWS)}
   FMXInput.Windows,
   {$ELSEIF Defined(LINUX) and not Defined(ANDROID)}
   FMXInput.Linux,
@@ -182,14 +184,16 @@ uses
 
 function CreateFMXInputBackend(ListMode: TInputDeviceListMode): TInputBackend;
 begin
-  {$IF Defined(MSWINDOWS)}
+  {$IF Defined(ANDROID)}
+  Result := TAndroidInputBackend.Create;
+  {$ELSEIF Defined(MSWINDOWS)}
   Result := TWindowsInputBackend.Create;
   {$ELSEIF Defined(LINUX) and not Defined(ANDROID)}
   Result := TLinuxInputBackend.Create;
   {$ELSEIF Defined(MACOS) and not Defined(IOS)}
   Result := TMacOSInputBackend.Create;
   {$ELSE}
-  raise ENotSupportedException.Create('FMXInput supports Windows, Linux and macOS desktops');
+  raise ENotSupportedException.Create('FMXInput supports Android, Windows, Linux and macOS desktops');
   {$ENDIF}
   Result.DeviceListMode := ListMode;
 end;
