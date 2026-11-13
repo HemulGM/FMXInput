@@ -30,7 +30,7 @@ implementation
 {$IFDEF ANDROID}
 uses
   System.SysUtils, System.Math, Androidapi.Helpers, Androidapi.JNIBridge,
-  Androidapi.Jni, Androidapi.JNI.JavaTypes,
+  Androidapi.Jni, Androidapi.KeyCodes, Androidapi.JNI.JavaTypes, Androidapi.JNI.Os,
   Androidapi.JNI.GraphicsContentViewText;
 
 type
@@ -49,15 +49,25 @@ var
 
 function IsController(Device: JInputDevice): Boolean;
 begin
-  Result := (Device <> nil) and not Device.isVirtual and
-    (Device.supportsSource(AINPUT_SOURCE_GAMEPAD) or
-    Device.supportsSource(AINPUT_SOURCE_JOYSTICK) or
-    (Device.isExternal and Device.supportsSource(AINPUT_SOURCE_DPAD)));
+  Result := False;
+  if (Device = nil) or Device.isVirtual then
+    Exit;
+  if Device.supportsSource(AINPUT_SOURCE_GAMEPAD) or
+    Device.supportsSource(AINPUT_SOURCE_JOYSTICK) then
+    Exit(True);
+  if not Device.supportsSource(AINPUT_SOURCE_DPAD) then
+    Exit;
+  // isExternal became public in API 29. Calling it on API 23..28 can
+  // fail while the main form is being constructed (for example on TVs).
+  // Older Android still discovers actual GAMEPAD/JOYSTICK devices above;
+  // do not guess that built-in DPAD interfaces are external controllers.
+  if TJBuild_VERSION.JavaClass.SDK_INT >= 29 then
+    Result := Device.isExternal;
 end;
 
 function IsControllerKey(Code: Integer): Boolean;
 begin
-  Result := ((Code >= 19) and (Code <= 23)) or
+  Result := (Code in [3, 82]) or ((Code >= 19) and (Code <= 23)) or
     ((Code >= 96) and (Code <= 110)) or ((Code >= 188) and (Code <= 203));
 end;
 
@@ -129,6 +139,11 @@ end;
 function TAndroidInputHub.HandleInput(const App: TAndroidApplicationGlue; const Event: PAInputEvent): Int32;
 begin
   Result := 0;
+  // Keep hardware volume with NativeActivity's default key dispatch, even
+  // while FMX dialogs, focused controls or binding capture consume other keys.
+  if (AInputEvent_getType(Event) = AINPUT_EVENT_TYPE_KEY) and
+    (AKeyEvent_getKeyCode(Event) in [AKEYCODE_VOLUME_UP, AKEYCODE_VOLUME_DOWN, AKEYCODE_VOLUME_MUTE]) then
+    Exit;
   for var Backend in Backends do
     if Backend.HandleInput(Event) then
       Result := 1;
