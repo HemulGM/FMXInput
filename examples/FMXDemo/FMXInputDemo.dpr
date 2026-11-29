@@ -3,6 +3,7 @@
 uses
   System.StartUpCopy,
   FMX.Forms,
+  FMXInput.iOS in '..\..\FMXInput.iOS.pas',
   FMXInput.Linux in '..\..\FMXInput.Linux.pas',
   FMXInput.MacOS in '..\..\FMXInput.MacOS.pas',
   FMXInput in '..\..\FMXInput.pas',

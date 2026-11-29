@@ -340,6 +340,7 @@
         <DelphiCompile Include="$(MainSource)">
             <MainSource>MainSource</MainSource>
         </DelphiCompile>
+        <DCCReference Include="..\..\FMXInput.iOS.pas"/>
         <DCCReference Include="..\..\FMXInput.Linux.pas"/>
         <DCCReference Include="..\..\FMXInput.MacOS.pas"/>
         <DCCReference Include="..\..\FMXInput.pas"/>

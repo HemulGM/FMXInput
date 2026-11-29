@@ -14,6 +14,14 @@ type
 
   TInputDeviceListMode = (Gaming, AllInterfaces);
 
+  // Standard gamepad codes used by the iOS backend. Keep ordinals stable for
+  // saved bindings. Face buttons describe physical positions.
+  TGamepadButton = (South, East, West, North, LeftShoulder, RightShoulder,
+    LeftTrigger, RightTrigger, Select, Start, LeftStick, RightStick, Home,
+    Up, Down, Left, Right);
+
+  TGamepadAxis = (LeftX, LeftY, RightX, RightY, LeftTrigger, RightTrigger, DpadX, DpadY);
+
   TInputElement = record
     Kind: TInputElementKind;
     Code: Integer;
@@ -171,6 +179,8 @@ uses
   System.Math,
   {$IF Defined(ANDROID)}
   FMXInput.Android,
+  {$ELSEIF Defined(IOS)}
+  FMXInput.iOS,
   {$ELSEIF Defined(MSWINDOWS)}
   FMXInput.Windows,
   {$ELSEIF Defined(LINUX) and not Defined(ANDROID)}
@@ -186,6 +196,8 @@ function CreateFMXInputBackend(ListMode: TInputDeviceListMode): TInputBackend;
 begin
   {$IF Defined(ANDROID)}
   Result := TAndroidInputBackend.Create;
+  {$ELSEIF Defined(IOS)}
+  Result := TIosInputBackend.Create;
   {$ELSEIF Defined(MSWINDOWS)}
   Result := TWindowsInputBackend.Create;
   {$ELSEIF Defined(LINUX) and not Defined(ANDROID)}
@@ -193,7 +205,7 @@ begin
   {$ELSEIF Defined(MACOS) and not Defined(IOS)}
   Result := TMacOSInputBackend.Create;
   {$ELSE}
-  raise ENotSupportedException.Create('FMXInput supports Android, Windows, Linux and macOS desktops');
+  raise ENotSupportedException.Create('FMXInput supports Android, iOS, Windows, Linux and macOS');
   {$ENDIF}
   Result.DeviceListMode := ListMode;
 end;

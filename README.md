@@ -1,6 +1,6 @@
 # FMXInput
 
-Standalone Delphi desktop input library for Windows, Linux and macOS. Despite
+Standalone Delphi input library for Windows, Linux, macOS, Android and iOS. Despite
 the repository name, it has **no dependency on FireMonkey, VCL or RetroMul**.
 It uses Delphi RTL and operating-system APIs, without SDL, libevdev, helper
 executables, drivers or bundled native libraries.
@@ -13,10 +13,13 @@ executables, drivers or bundled native libraries.
 | `FMXInput.Windows.pas` | Aggregate foreground keyboard/mouse via Raw Input; XInput and DirectInput gaming devices |
 | `FMXInput.Linux.pas` | Window keyboard/mouse events; evdev gaming devices |
 | `FMXInput.MacOS.pas` | Local AppKit keyboard/mouse events; IOHID gaming devices |
+| `FMXInput.Android.pas` | Android gamepad input events |
+| `FMXInput.iOS.pas` | GameController devices with the extended gamepad profile |
 
 Add this directory to the Delphi unit search path and use `FMXInput`. The
-factory selects the platform backend at compile time. Only desktop targets
-are supported; Android/iOS do not instantiate a desktop backend.
+factory selects the platform backend at compile time. The mobile backends
+provide controller input. The iOS backend uses the codes in
+`TGamepadButton` and `TGamepadAxis`.
 
 ## Basic use
 
