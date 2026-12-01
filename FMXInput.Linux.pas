@@ -1,4 +1,4 @@
-unit FMXInput.Linux;
+﻿unit FMXInput.Linux;
 
 interface
 
@@ -106,7 +106,7 @@ type
 
   TLinuxDevice = class
     Fd: Integer;
-    Path: string;
+    Path, SysPath: string;
     Info: TInputDevice;
     constructor Create;
     destructor Destroy; override;
@@ -328,6 +328,15 @@ begin
   inherited;
 end;
 
+function ResolveInputPath(const EventPath: string): string;
+begin
+  var Resolved: array[0..4095] of AnsiChar;
+  var EncodedPath := UTF8String(EventPath + '/device');
+  Result := '';
+  if RealPath(MarshaledAString(EncodedPath), @Resolved[0]) <> nil then
+    Result := UTF8ToString(PAnsiChar(@Resolved[0]));
+end;
+
 procedure TLinuxInputBackend.Refresh;
 begin
   var State := TLinuxState(FImpl);
@@ -342,11 +351,11 @@ begin
     Paths := TDirectory.GetDirectories('/sys/class/input', 'event*');
   for var I := State.Devices.Count - 1 downto 0 do
   begin
-    var Found := False;
-    for var Path in Paths do
-      if '/dev/input/' + TPath.GetFileName(Path) = State.Devices[I].Path then
-        Found := True;
-    if not Found then
+    var Device := State.Devices[I];
+    var EventPath := '/sys/class/input/' + TPath.GetFileName(Device.Path);
+    // evdev node numbers can be reused between refreshes.
+    var SysPath := ResolveInputPath(EventPath);
+    if (SysPath = '') or (SysPath <> Device.SysPath) then
       State.Devices.Delete(I);
   end;
   for var Path in Paths do
@@ -388,6 +397,7 @@ begin
     begin
       Device := TLinuxDevice.Create;
       Device.Path := NativePath;
+      Device.SysPath := ResolveInputPath(Path);
       Device.Info.Name := SysText(Path + '/device/name');
       Device.Info.Serial := SysText(Path + '/device/uniq');
       Device.Info.VendorId := Word(StrToIntDef('$' + SysText(Path + '/device/id/vendor'), 0));
@@ -399,13 +409,14 @@ begin
         Identity := NativePath;
       Device.Info.Id := 'linux:evdev:' + IntToHex(Device.Info.VendorId, 4) + ':' +
         IntToHex(Device.Info.ProductId, 4) + ':' + Identity;
-      var Resolved: array[0..4095] of AnsiChar;
-      var EncodedPath := UTF8String(Path + '/device');
-      var Physical := '';
-      if RealPath(MarshaledAString(EncodedPath), @Resolved[0]) <> nil then
+      var Physical := Device.SysPath;
+      Device.Info.IsVirtual := Physical.Contains('/devices/virtual/');
+      var Bus := StrToIntDef('$' + SysText(Path + '/device/id/bustype'), 0);
+      if (Bus = $0005) and (Device.Info.Serial <> '') then
+        Physical := 'bt:' + IntToHex(Device.Info.VendorId, 4) + ':' +
+          IntToHex(Device.Info.ProductId, 4) + ':' + Device.Info.Serial.ToLowerInvariant
+      else if Physical <> '' then
       begin
-        Physical := UTF8ToString(PAnsiChar(@Resolved[0]));
-        Device.Info.IsVirtual := Physical.Contains('/devices/virtual/');
         // Strip the input/inputN child: sibling HID interfaces share a parent.
         var InputIndex := Pos('/input/input', Physical);
         if InputIndex > 0 then
